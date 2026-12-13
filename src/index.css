@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Phones: long addresses, report codes and map embeds must never create sideways scroll. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Print / PDF copy of the admin reports and work orders views. The sidebar,
+   top bar and action buttons carry Tailwind's print:hidden classes. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+
+  img {
+    max-height: 200px;
+  }
+
+  /* Keep a card and its footer on the same sheet. */
+  li,
+  article,
+  .print-block {
+    break-inside: avoid;
+  }
+}
