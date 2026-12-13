@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import FixItLogo from '../components/brand/FixItLogo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -43,13 +44,13 @@ export default function Login() {
     <div className="min-h-dvh bg-slate-100 flex items-center justify-center p-4">
       <div className="max-w-md w-full min-w-0 bg-white rounded-2xl shadow-xl p-5 sm:p-8 border border-gray-100">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl mx-auto mb-3 flex items-center justify-center shadow-md shadow-blue-500/20">
-            <ShieldCheck className="w-7 h-7 text-white" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800">
-            Fix<span className="text-blue-600">It</span>PH
-          </h2>
-          <p className="text-xs text-gray-500 mt-1">Staff / Admin Login</p>
+          <FixItLogo
+            direction="column"
+            markClassName="w-16 h-16"
+            wordmarkClassName="text-2xl"
+            tagline="Staff / Admin Login"
+            taglineClassName="text-xs text-gray-500 mt-1.5"
+          />
         </div>
 
         {errorMessage && (

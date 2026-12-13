@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogIn, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { LogIn, LogOut, Menu, X } from 'lucide-react';
+import FixItLogo, { FixItMark } from '../brand/FixItLogo';
 import { ROLES, ROLE_HOME } from '../../utils/constants';
 
 /**
@@ -30,14 +31,8 @@ export default function DashboardLayout({ navItems, user, onLogout, search, acti
       >
         <div>
           <div className="flex items-center justify-between px-2 py-3 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <h1 className="font-bold text-slate-900 leading-none text-lg">FixItPH</h1>
-                <p className="text-xs text-slate-400 mt-1">Facilities made better</p>
-              </div>
+            <div className="flex items-center gap-3 min-w-0">
+              <FixItLogo markClassName="w-10 h-10" wordmarkClassName="text-lg" taglineClassName="text-xs text-slate-400 mt-1" />
             </div>
             <button
               className="lg:hidden -mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100"
@@ -108,6 +103,7 @@ export default function DashboardLayout({ navItems, user, onLogout, search, acti
           <button className="lg:hidden -ml-1 inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:bg-slate-100 rounded-xl" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
+          <FixItMark className="lg:hidden w-7 h-7 shrink-0" />
           <div className="flex-1 min-w-0 max-w-xl">{search}</div>
           {actions && <div className="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">{actions}</div>}
         </header>
