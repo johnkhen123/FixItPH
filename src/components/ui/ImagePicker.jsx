@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { ImagePlus, Upload } from 'lucide-react';
 import { inputClass, inputClassLarge } from './FormField';
 import { validateImageFile } from '../../utils/storage';
+import { useI18n } from '../../i18n/LanguageContext';
 
 /**
  * Upload-or-URL image input.
  * value: { mode: 'upload'|'url', file: File|null, url: string }
  */
 export default function ImagePicker({ value, onChange, error, large = false }) {
+  const { t } = useI18n();
   const [preview, setPreview] = useState('');
   const [localError, setLocalError] = useState('');
 
@@ -43,26 +45,26 @@ export default function ImagePicker({ value, onChange, error, large = false }) {
   return (
     <div>
       <div className="flex flex-wrap gap-1 mb-2">
-        {tab('upload', 'Upload a photo')}
-        {tab('url', 'Paste a photo link')}
+        {tab('upload', t('form.photoUpload'))}
+        {tab('url', t('form.photoLink'))}
       </div>
       {value.mode === 'upload' ? (
         <label
           className={`flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-200 rounded-xl ${large ? 'p-5' : 'p-4'} text-center cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition-colors`}
         >
           {preview ? (
-            <img src={preview} alt="Selected" className="max-h-40 rounded-lg object-cover" />
+            <img src={preview} alt={t('form.photoSelected')} className="max-h-40 rounded-lg object-cover" />
           ) : (
             <>
               {large ? <ImagePlus className="w-7 h-7 text-slate-400" /> : <Upload className="w-5 h-5 text-slate-400" />}
-              <span className={`font-medium text-slate-700 ${large ? 'text-sm' : 'text-xs'}`}>Take a photo or choose from your gallery</span>
-              <span className={`text-slate-500 ${large ? 'text-[13px]' : 'text-xs'}`}>Tap here — works with your phone camera. Max 5 MB.</span>
+              <span className={`font-medium text-slate-700 ${large ? 'text-sm' : 'text-xs'}`}>{t('form.photoTake')}</span>
+              <span className={`text-slate-500 ${large ? 'text-[13px]' : 'text-xs'}`}>{t('form.photoTap')}</span>
             </>
           )}
           <input type="file" accept="image/*" className="hidden" onChange={pick} />
           {preview && (
             <span className={`font-semibold text-blue-600 ${large ? 'text-sm' : 'text-xs'}`}>
-              {large ? 'Tap to choose a different photo' : 'Change photo'}
+              {large ? t('form.photoChange') : t('form.photoChangeShort')}
             </span>
           )}
         </label>

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../utils/supabaseClient';
 import { logAudit } from '../services/audit';
+import { fetchAccountActive } from '../services/users';
 import { GUEST_PROFILE, ROLES } from '../utils/constants';
 
 const AuthContext = createContext(null);
@@ -38,8 +39,11 @@ export function AuthProvider({ children }) {
     (async () => {
       const { data, error } = await supabase.from('users').select(PUBLIC_FIELDS).eq('id', stored.id).maybeSingle();
       if (cancelled) return;
-      if (!error && (!data || !isPortalRole(data.role))) {
-        localStorage.removeItem(STORAGE_KEY); // nabura ang account o nagbago ang role
+      // Deactivated accounts (users.is_active = false) lose their session too.
+      const active = data && isPortalRole(data.role) ? await fetchAccountActive(data.id) : null;
+      if (cancelled) return;
+      if (!error && (!data || !isPortalRole(data.role) || active === false)) {
+        localStorage.removeItem(STORAGE_KEY); // nabura ang account, nagbago ang role, o deactivated
         setSession(null);
       } else if (data) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -63,6 +67,10 @@ export function AuthProvider({ children }) {
     // Dito lang dapat pumasok ang Staff at Admin — hindi ang Community Reporter account.
     if (!profile || !isPortalRole(profile.role)) {
       throw new Error('Invalid email or password. This login is for Maintenance Staff and Administrators only.');
+    }
+    // A deactivated account keeps its history but cannot sign in.
+    if ((await fetchAccountActive(profile.id)) === false) {
+      throw new Error('This account is deactivated. Ask an administrator to activate it again.');
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     setSession(profile);

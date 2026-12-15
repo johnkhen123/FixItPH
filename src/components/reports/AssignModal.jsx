@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import FormField, { inputClass } from '../ui/FormField';
-import { NearbyReportsPicker } from './NearbyReports';
+import { CombinedTripSummary, NearbyReportsPicker } from './NearbyReports';
 import ReporterContactBox from './ReporterContactBox';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,20 +10,27 @@ import { assignReport } from '../../services/workOrders';
 import { updateReport } from '../../services/reports';
 import { logAudit } from '../../services/audit';
 import { PRIORITIES } from '../../utils/constants';
-import { unassignedReportsNear } from '../../utils/locationGrouping';
+import { nearbyOpenReports } from '../../utils/locationGrouping';
+import { combineEstimates } from '../../utils/estimator';
+import { useAppSettings } from '../../hooks/useAppSettings';
+import { slaDueDate } from '../../utils/sla';
 
 export default function AssignModal({ report, staff, reports = [], onClose, onAssigned }) {
   const { user } = useAuth();
   const toast = useToast();
+  const { settings } = useAppSettings();
   const existing = report.work_order;
 
   // Unassigned reports in the same area can ride along with this assignment.
-  const nearby = unassignedReportsNear(report, reports);
+  // Same 300 m / same-street rule as the report detail modal.
+  const nearby = nearbyOpenReports(report, reports, { onlyUnassigned: true });
 
   const [staffId, setStaffId] = useState(existing?.assigned_to || '');
-  const [dueDate, setDueDate] = useState(existing?.due_date || '');
   const [instructions, setInstructions] = useState(existing?.instructions || '');
   const [priority, setPriority] = useState(report.priority);
+  // A date the admin typed is kept; otherwise the SLA target fills it in.
+  const [dueOverride, setDueOverride] = useState(existing?.due_date || null);
+  const dueDate = dueOverride ?? slaDueDate(priority, settings.sla_hours);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedNearby, setSelectedNearby] = useState(() => nearby.map((r) => r.id));
@@ -31,6 +38,10 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
   const toggleNearby = (id) =>
     setSelectedNearby((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const toggleAllNearby = (checked) => setSelectedNearby(checked ? nearby.map((r) => r.id) : []);
+
+  // The primary report plus every ticked neighbour: one trip, one combined estimate.
+  const tripReports = [report, ...nearby.filter((r) => selectedNearby.includes(r.id))];
+  const combined = combineEstimates(tripReports);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -45,7 +56,14 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
         action: existing ? 'work_order.reassigned' : 'work_order.assigned',
         entityType: 'report',
         entityId: report.id,
-        details: { code: report.report_code, assigned_to: assignee?.full_name, due_date: dueDate || null, priority },
+        details: {
+          code: report.report_code,
+          assigned_to: assignee?.full_name,
+          due_date: dueDate || null,
+          priority,
+          trip_reports: tripReports.length,
+          trip_estimated_cost: combined.costLabel || null,
+        },
       });
 
       // Same trip: give every ticked nearby report its own work order for this staff member.
@@ -69,6 +87,7 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
               assigned_to: assignee?.full_name,
               due_date: dueDate || null,
               grouped_with: report.report_code,
+              trip_estimated_cost: combined.costLabel || null,
             },
           })
         );
@@ -76,7 +95,7 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
 
       toast.success(
         batch.length
-          ? `${report.report_code} plus ${batch.length} nearby ${batch.length === 1 ? 'report' : 'reports'} assigned to ${assignee?.full_name}.`
+          ? `${report.report_code} plus ${batch.length} nearby ${batch.length === 1 ? 'report' : 'reports'} assigned to ${assignee?.full_name}${combined.costLabel ? ` • combined ${combined.costLabel}` : ''}.`
           : `${report.report_code} ${existing ? 'reassigned' : 'assigned'} to ${assignee?.full_name}.`
       );
       onAssigned?.();
@@ -113,6 +132,7 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
           onToggle={toggleNearby}
           onToggleAll={toggleAllNearby}
         />
+        <CombinedTripSummary reports={tripReports} />
         <FormField label="Assign to" required error={error}>
           <select className={inputClass} value={staffId} onChange={(e) => { setStaffId(e.target.value); setError(''); }}>
             <option value="">Select maintenance staff</option>
@@ -125,8 +145,13 @@ export default function AssignModal({ report, staff, reports = [], onClose, onAs
               {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
             </select>
           </FormField>
-          <FormField label="Due date (optional)">
-            <input type="date" className={inputClass} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <FormField label="Due date (optional)" hint={`SLA target: ${settings.sla_hours[priority] ?? '—'} hours for ${priority}.`}>
+            <input
+              type="date"
+              className={inputClass}
+              value={dueDate}
+              onChange={(e) => setDueOverride(e.target.value)}
+            />
           </FormField>
         </div>
         <FormField label="Instructions (optional)">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FileText, LayoutDashboard, LifeBuoy, TriangleAlert } from 'lucide-react';
+import { FileText, LayoutDashboard, LifeBuoy, Settings, TriangleAlert } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import SearchBar from '../../components/layout/SearchBar';
 import Button from '../../components/ui/Button';
@@ -10,6 +10,7 @@ import ReportDetailModal from '../../components/reports/ReportDetailModal';
 import ReopenModal from '../../components/reports/ReopenModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useI18n } from '../../i18n/LanguageContext';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useMyReports } from '../../hooks/useMyReports';
 import { useRealtime } from '../../hooks/useRealtime';
@@ -19,6 +20,7 @@ import { logAudit } from '../../services/audit';
 
 export default function ReporterLayout() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -62,9 +64,10 @@ export default function ReporterLayout() {
   };
 
   const navItems = [
-    { to: '/reporter/overview', label: 'Overview', icon: LayoutDashboard },
-    { to: '/reporter/reports', label: user.isGuest ? 'Community reports' : 'My reports', icon: FileText, badge: user.isGuest ? myCount : reports.length },
-    { to: '/reporter/help', label: 'Help & guidelines', icon: LifeBuoy },
+    { to: '/reporter/overview', label: t('nav.overview'), icon: LayoutDashboard },
+    { to: '/reporter/reports', label: user.isGuest ? t('nav.reportsGuest') : t('nav.reportsMine'), icon: FileText, badge: user.isGuest ? myCount : reports.length },
+    { to: '/reporter/help', label: t('nav.help'), icon: LifeBuoy },
+    { to: '/reporter/settings', label: t('nav.settings'), icon: Settings },
   ];
 
   const sidebarExtra = (
@@ -72,15 +75,15 @@ export default function ReporterLayout() {
       <div className="w-7 h-7 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-3">
         <TriangleAlert className="w-4 h-4" />
       </div>
-      <h4 className="font-semibold text-slate-800 text-sm">Need urgent help?</h4>
+      <h4 className="font-semibold text-slate-800 text-sm">{t('sidebar.urgentTitle')}</h4>
       <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-        Critical hazards should also be reported to local emergency response and the community safety desk.
+        {t('sidebar.urgentText')}
       </p>
       <button
         onClick={() => navigate('/reporter/help#emergency')}
         className="mt-3 w-full bg-white text-slate-700 text-xs font-semibold py-2 px-3 border border-slate-200 rounded-lg shadow-sm hover:bg-slate-50 transition-colors"
       >
-        View emergency contacts
+        {t('sidebar.urgentCta')}
       </button>
     </div>
   );

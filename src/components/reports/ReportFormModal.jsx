@@ -24,8 +24,18 @@ import {
 } from '../../utils/maps';
 import { isValidPhMobile } from '../../utils/contact';
 import { findSimilarActiveReports } from '../../utils/similarActiveReports';
-import { PRIORITIES, PRIORITY_HELP, PRIORITY_STYLES } from '../../utils/constants';
+import { PRIORITIES, PRIORITY_STYLES } from '../../utils/constants';
 import { estimateRepair } from '../../utils/estimator';
+import { useI18n } from '../../i18n/LanguageContext';
+import { priorityLabel } from '../../i18n/labels';
+
+// The priority explanation box reuses the Help & guidelines wording.
+const PRIORITY_HELP_KEY = {
+  Low: 'help.priorityLow',
+  Medium: 'help.priorityMedium',
+  High: 'help.priorityHigh',
+  Critical: 'help.priorityCritical',
+};
 
 // Common problems per FixItPH category: one tap fills the title.
 // Keys match the category names in the database. People can always type their own.
@@ -123,6 +133,7 @@ function SuggestionChips({ label, items, onPick }) {
 
 /** One-tap issue suggestions, including an always-available "type my own" choice. */
 function IssueChips({ issues, value, onPick, onCustom }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap gap-2">
       {issues.map((issue) => {
@@ -148,7 +159,7 @@ function IssueChips({ issues, value, onPick, onCustom }) {
         onClick={onCustom}
         className="min-h-11 px-3.5 py-2 rounded-full border border-dashed border-blue-300 bg-blue-50 text-sm sm:text-[13px] font-semibold text-blue-700 hover:border-blue-400 hover:bg-blue-100 transition-colors inline-flex items-center gap-1.5"
       >
-        <PencilLine className="w-3.5 h-3.5" /> Other / Type my own
+        <PencilLine className="w-3.5 h-3.5" /> {t('form.customChip')}
       </button>
     </div>
   );
@@ -156,6 +167,7 @@ function IssueChips({ issues, value, onPick, onCustom }) {
 
 export default function ReportFormModal({ onClose, onCreated }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const toast = useToast();
   const cats = useAsyncData(() => fetchCategories({ activeOnly: true }), []);
   // Community-wide active reports, used only to warn about possible duplicates.
@@ -293,7 +305,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
       pinWrite.current = text;
       set('location', text);
       setCoords({ lat: latitude, lng: longitude });
-      toast.success('Location added. Check the map below and edit it if the pin is not exact.');
+      toast.success(t('form.geoSuccess'));
     } catch (err) {
       setGeoError(geolocationErrorMessage(err));
     } finally {
@@ -303,15 +315,15 @@ export default function ReportFormModal({ onClose, onCreated }) {
 
   const validate = () => {
     const e = {};
-    if (form.title.trim().length < 3) e.title = 'Please type a short title, at least 3 letters.';
-    if (!form.category_id) e.category_id = 'Please choose a category.';
-    if (!form.location.trim()) e.location = 'Please tell us where the issue is.';
-    if (form.description.trim().length < 10) e.description = 'Please add a few details, at least 10 letters.';
+    if (form.title.trim().length < 3) e.title = t('form.errTitle');
+    if (!form.category_id) e.category_id = t('form.errCategory');
+    if (!form.location.trim()) e.location = t('form.errLocation');
+    if (form.description.trim().length < 10) e.description = t('form.errDescription');
     if (!isValidPhMobile(form.contact_number)) {
-      e.contact_number = 'Please enter a mobile number like 0917 123 4567 or +63 917 123 4567 — or leave it blank.';
+      e.contact_number = t('form.errContact');
     }
     if (image.mode === 'url' && image.url.trim() && !isValidPhotoUrl(image.url.trim())) {
-      e.image = 'Please enter a photo link starting with http:// or https://, or an image data URL.';
+      e.image = t('form.errImage');
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -345,7 +357,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
         entityId: report.id,
         details: { code: report.report_code, title: report.title },
       });
-      toast.success(`Report ${report.report_code} submitted. We'll keep you updated.`);
+      toast.success(t('form.toastSuccess', { code: report.report_code }));
       activeQ.reload(true);
       setSubmitted({
         code: report.report_code,
@@ -355,7 +367,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
       });
       onCreated?.(report);
     } catch (err) {
-      toast.error(err.message || 'Could not submit your report. Please try again.');
+      toast.error(err.message || t('form.toastError'));
     } finally {
       setSubmitting(false);
     }
@@ -403,23 +415,23 @@ export default function ReportFormModal({ onClose, onCreated }) {
 
   return (
     <Modal
-      title={submitted ? 'Report submitted' : 'Report an issue'}
+      title={submitted ? t('form.successTitle') : t('form.title')}
       subtitle={
         submitted
-          ? 'Your report was received by the maintenance team.'
-          : 'Fill in the form below. It takes about 2 minutes.'
+          ? t('form.successSubtitle')
+          : t('form.subtitle')
       }
       onClose={submitting ? () => {} : onClose}
       footer={
         submitted ? (
           <>
-            <Button variant="secondary" onClick={startAnother}>Submit another report</Button>
-            <Button onClick={onClose}>Done</Button>
+            <Button variant="secondary" onClick={startAnother}>{t('form.submitAnother')}</Button>
+            <Button onClick={onClose}>{t('form.done')}</Button>
           </>
         ) : (
           <>
-            <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
-            <Button type="submit" form="report-form" loading={submitting}>Submit report</Button>
+            <Button variant="secondary" onClick={onClose} disabled={submitting}>{t('form.cancel')}</Button>
+            <Button type="submit" form="report-form" loading={submitting}>{t('form.submit')}</Button>
           </>
         )
       }
@@ -431,34 +443,34 @@ export default function ReportFormModal({ onClose, onCreated }) {
               <CheckCircle2 className="w-9 h-9" />
             </div>
             <div>
-              <h4 className="text-lg sm:text-xl font-bold text-slate-900">Thank you! Your report was received.</h4>
+              <h4 className="text-lg sm:text-xl font-bold text-slate-900">{t('form.thanksTitle')}</h4>
               <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                The maintenance team will review it. You can follow every update on your reports page.
+                {t('form.thanksText')}
               </p>
             </div>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Report code</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{t('form.codeLabel')}</p>
               <p className="text-2xl sm:text-3xl font-bold tracking-wide text-blue-700 mt-0.5">{submitted.code}</p>
-              <p className="text-[13px] text-slate-500 mt-1">Keep this code. Give it to the barangay or admin when you ask about the repair.</p>
+              <p className="text-[13px] text-slate-500 mt-1">{t('form.codeHint')}</p>
             </div>
 
             <dl className="space-y-3 border-t border-slate-200 pt-3 text-sm">
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">Issue</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">{t('form.issue')}</dt>
                 <dd className="text-slate-800 font-medium mt-0.5 break-words">{submitted.title}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">Location</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">{t('form.location')}</dt>
                 <dd className="text-slate-800 font-medium mt-0.5 break-words">{submitted.location}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">Priority</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">{t('form.priorityWord')}</dt>
                 <dd className="mt-1">
                   <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${PRIORITY_STYLES[submitted.priority].badge}`}>
-                    {submitted.priority}
+                    {priorityLabel(t, submitted.priority)}
                   </span>
                 </dd>
               </div>
@@ -468,11 +480,11 @@ export default function ReportFormModal({ onClose, onCreated }) {
       ) : (
         <form id="report-form" onSubmit={submit} className="space-y-5" noValidate>
           <FormField
-            label="Category"
+            label={t('form.category')}
             required
             large
             error={errors.category_id || (cats.error && 'Could not load categories. Please refresh the page.')}
-            hint="Step 1: Choose the type of problem so we can show matching issue options below."
+            hint={t('form.categoryHint')}
           >
             <select
               className={inputClassLarge}
@@ -480,18 +492,18 @@ export default function ReportFormModal({ onClose, onCreated }) {
               onChange={(e) => set('category_id', e.target.value)}
               disabled={cats.loading}
             >
-              <option value="">{cats.loading ? 'Loading…' : 'Select a category'}</option>
+              <option value="">{cats.loading ? t('common.loading') : t('form.categoryPlaceholder')}</option>
               {(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </FormField>
 
           <div>
             <FormField
-              label="Title"
+              label={t('form.titleLabel')}
               required
               large
               error={errors.title}
-              hint="A few clear words about the problem. Tap a suggestion below to fill this in quickly, or just type your own."
+              hint={t('form.titleHint')}
             >
               <input
                 ref={titleRef}
@@ -499,12 +511,12 @@ export default function ReportFormModal({ onClose, onCreated }) {
                 maxLength={150}
                 value={form.title}
                 onChange={(e) => set('title', e.target.value)}
-                placeholder="e.g. Leaking faucet in public washroom"
+                placeholder={t('form.titlePlaceholder')}
               />
             </FormField>
             <div className="mt-2">
               <p className="text-[13px] font-medium text-slate-500 mb-2">
-                {selectedCategory ? `Common ${selectedCategory.name} issues (optional):` : 'Common issues (optional):'}
+                {selectedCategory ? t('form.commonIssuesFor', { category: selectedCategory.name }) : t('form.commonIssues')}
               </p>
               <IssueChips
                 issues={issueOptions}
@@ -514,12 +526,12 @@ export default function ReportFormModal({ onClose, onCreated }) {
               />
               {typingOwn ? (
                 <p aria-live="polite" className="mt-2 text-[13px] text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
-                  Go ahead — type your own problem in the Title box above in a few words, for example “Broken bench near the gate” or “Stray dogs at the court”.
+                  {t('form.customHint')}
                 </p>
               ) : (
                 !selectedCategory && (
                   <p className="mt-2 text-[13px] text-slate-500 leading-relaxed">
-                    Choose a Category above to see common issues for that kind of problem. You can always type your own Title directly.
+                    {t('form.chooseCategoryHint')}
                   </p>
                 )
               )}
@@ -528,11 +540,11 @@ export default function ReportFormModal({ onClose, onCreated }) {
 
           <div>
             <FormField
-              label="Location / landmark"
+              label={t('form.locationLabel')}
               required
               large
               error={errors.location}
-              hint="Where is it? Name the street, building or nearest landmark. The map below moves to that place — or tap “Use my current location”."
+              hint={t('form.locationHint')}
             >
               <input
                 className={inputClassLarge}
@@ -542,7 +554,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
                   setErrors((x) => (x.location ? { ...x, location: undefined } : x));
                 }}
                 onBlur={syncPinToText}
-                placeholder="e.g. Public Market, near the entrance"
+                placeholder={t('form.locationPlaceholder')}
               />
             </FormField>
 
@@ -555,11 +567,11 @@ export default function ReportFormModal({ onClose, onCreated }) {
                 className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-blue-300 bg-blue-50 text-sm font-semibold text-blue-700 hover:border-blue-400 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-70 transition-colors"
               >
                 {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}
-                {locating ? 'Finding your location…' : 'Use my current location'}
+                {locating ? t('form.findingLocation') : t('form.useMyLocation')}
               </button>
               {pin && (
                 <span className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-700">
-                  <MapPin className="w-3.5 h-3.5" /> Spot marked on the map
+                  <MapPin className="w-3.5 h-3.5" /> {t('form.spotMarked')}
                 </span>
               )}
             </div>
@@ -570,7 +582,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
             )}
 
             <SuggestionChips
-              label="Common places (optional):"
+              label={t('form.commonPlaces')}
               items={COMMON_LANDMARKS}
               onPick={addLandmark}
             />
@@ -581,10 +593,10 @@ export default function ReportFormModal({ onClose, onCreated }) {
           <SimilarReportsNotice matches={similarReports} loading={activeQ.loading} />
 
           <FormField
-            label="How urgent is it?"
+            label={t('form.urgency')}
             plain
             large
-            hint="Not sure? Medium is fine — the admin team will review it."
+            hint={t('form.urgencyHint')}
           >
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {PRIORITIES.map((p) => {
@@ -602,7 +614,7 @@ export default function ReportFormModal({ onClose, onCreated }) {
                     }`}
                   >
                     {active && <Check className="w-4 h-4" />}
-                    {p}
+                    {priorityLabel(t, p)}
                   </button>
                 );
               })}
@@ -612,50 +624,50 @@ export default function ReportFormModal({ onClose, onCreated }) {
               className={`mt-3 flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm leading-relaxed ${PRIORITY_STYLES[form.priority].badge}`}
             >
               <Info className="w-4 h-4 mt-0.5 shrink-0" />
-              <p><span className="font-bold">{form.priority}:</span> {PRIORITY_HELP[form.priority]}</p>
+              <p><span className="font-bold">{priorityLabel(t, form.priority)}:</span> {t(PRIORITY_HELP_KEY[form.priority])}</p>
             </div>
           </FormField>
 
           <FormField
-            label="Description"
+            label={t('form.description')}
             required
             large
             error={errors.description}
-            hint="Tell us what is wrong, since when, and if anyone is in danger."
+            hint={t('form.descriptionHint')}
           >
             <textarea
               rows={5}
               className={inputClassLarge}
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
-              placeholder="e.g. The faucet has been dripping since Monday and the floor is always wet."
+              placeholder={t('form.descriptionPlaceholder')}
             />
           </FormField>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
             <div>
-              <p className="text-sm font-bold text-slate-800">Your contact details (optional)</p>
+              <p className="text-sm font-bold text-slate-800">{t('form.contactTitle')}</p>
               <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">
-                You can stay anonymous. If you share your details, only our maintenance team can see them.
+                {t('form.contactText')}
               </p>
             </div>
 
-            <FormField label="Your Name (optional)" large>
+            <FormField label={t('form.nameLabel')} large>
               <input
                 className={inputClassLarge}
                 maxLength={80}
                 autoComplete="name"
                 value={form.reporter_name}
                 onChange={(e) => set('reporter_name', e.target.value)}
-                placeholder="e.g. Juan Dela Cruz (leave blank to stay anonymous)"
+                placeholder={t('form.namePlaceholder')}
               />
             </FormField>
 
             <FormField
-              label="Contact Number (optional)"
+              label={t('form.contactLabel')}
               large
               error={errors.contact_number}
-              hint="Optional — only used by our maintenance team if they need help finding the location or clarifying details. Accepts 09XX XXX XXXX or +63 9XX XXX XXXX."
+              hint={t('form.contactHint')}
             >
               <input
                 className={inputClassLarge}
@@ -668,16 +680,16 @@ export default function ReportFormModal({ onClose, onCreated }) {
                   set('contact_number', e.target.value);
                   if (errors.contact_number) setErrors((x) => ({ ...x, contact_number: undefined }));
                 }}
-                placeholder="e.g. 0917 123 4567"
+                placeholder={t('form.contactPlaceholder')}
               />
             </FormField>
           </div>
 
           <FormField
-            label="Photo (optional)"
+            label={t('form.photo')}
             plain
             large
-            hint="A photo is completely optional — you can still submit this report without one. It just helps the crew bring the right tools."
+            hint={t('form.photoHint')}
           >
             <ImagePicker value={image} onChange={setImage} error={errors.image} large />
           </FormField>

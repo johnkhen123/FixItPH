@@ -64,6 +64,61 @@ export function serializeMaterials(materials = []) {
   return parseMaterials(materials).join(', ');
 }
 
+/**
+ * Reads a stored cost range back into numbers: "₱750 – ₱3,100" -> { min: 750, max: 3100 }.
+ * Returns null when the text holds no amount.
+ */
+export function parseCostRange(text) {
+  const numbers = [...String(text || '').matchAll(/(\d[\d,]*)/g)]
+    .map((match) => Number(match[1].replace(/,/g, '')))
+    .filter((n) => Number.isFinite(n));
+  if (!numbers.length) return null;
+  return { min: Math.min(...numbers), max: Math.max(...numbers) };
+}
+
+/**
+ * Adds up the estimates of several reports for one trip.
+ * Cost ranges are summed (min + min, max + max) and the needed materials are merged
+ * into one list without duplicates, grouped by category.
+ */
+export function combineEstimates(reports = []) {
+  let min = 0;
+  let max = 0;
+  let priced = 0;
+  const groups = new Map();
+  const seen = new Set();
+  const materials = [];
+
+  for (const report of reports) {
+    const range = parseCostRange(report?.estimated_cost);
+    if (range) {
+      min += range.min;
+      max += range.max;
+      priced += 1;
+    }
+
+    const category = report?.category?.name || 'Other';
+    for (const material of parseMaterials(report?.needed_materials)) {
+      const key = material.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      materials.push(material);
+      if (!groups.has(category)) groups.set(category, []);
+      groups.get(category).push(material);
+    }
+  }
+
+  return {
+    count: reports.length,
+    priced,
+    min,
+    max,
+    costLabel: priced ? formatRange(min, max) : '',
+    materials,
+    groups: [...groups.entries()].map(([category, items]) => ({ category, materials: items })),
+  };
+}
+
 const CATEGORY_NAMES = [
   'Plumbing',
   'Electrical',

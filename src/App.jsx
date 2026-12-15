@@ -9,10 +9,12 @@ import ReporterLayout from './pages/reporter/ReporterLayout';
 import ReporterOverview from './pages/reporter/ReporterOverview';
 import MyReports from './pages/reporter/MyReports';
 import HelpGuidelines from './pages/reporter/HelpGuidelines';
+import ReporterSettings from './pages/reporter/ReporterSettings';
 
 import StaffLayout from './pages/staff/StaffLayout';
 import StaffOverview from './pages/staff/StaffOverview';
 import StaffOrders from './pages/staff/StaffOrders';
+import StaffSettings from './pages/staff/StaffSettings';
 
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminOverview from './pages/admin/AdminOverview';
@@ -20,6 +22,7 @@ import AdminReports from './pages/admin/AdminReports';
 import AdminWorkOrders from './pages/admin/AdminWorkOrders';
 import AdminCategories from './pages/admin/AdminCategories';
 import AdminAuditLogs from './pages/admin/AdminAuditLogs';
+import AdminSettings from './pages/admin/AdminSettings';
 
 // "/" at anumang hindi kilalang URL:
 //  - walang login (Guest)  -> diretso sa Reporter Portal
@@ -43,6 +46,7 @@ export default function App() {
         <Route path="overview" element={<ReporterOverview />} />
         <Route path="reports" element={<MyReports />} />
         <Route path="help" element={<HelpGuidelines />} />
+        <Route path="settings" element={<ReporterSettings />} />
       </Route>
 
       {/* Maintenance Staff Portal */}
@@ -50,6 +54,7 @@ export default function App() {
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<StaffOverview />} />
         <Route path="orders" element={<StaffOrders />} />
+        <Route path="settings" element={<StaffSettings />} />
       </Route>
 
       {/* Administrator Portal */}
@@ -60,6 +65,7 @@ export default function App() {
         <Route path="work-orders" element={<AdminWorkOrders />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="audit" element={<AdminAuditLogs />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       <Route path="*" element={<HomeRedirect />} />

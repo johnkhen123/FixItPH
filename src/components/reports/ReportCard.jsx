@@ -3,12 +3,14 @@ import { PriorityBadge, StatusBadge } from '../ui/Badges';
 import ReportPhotos from './ReportPhotos';
 import ReportReactions from './ReportReactions';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/LanguageContext';
 import { getCategoryIcon } from '../../utils/categoryIcons';
 import { canViewEstimate } from '../../utils/estimator';
 import { formatWhen } from '../../utils/format';
 
 export default function ReportCard({ report, onClick, showReporter = false, footer }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const showEstimate = canViewEstimate(user);
   const Icon = getCategoryIcon(report.category?.icon);
   return (
@@ -22,19 +24,19 @@ export default function ReportCard({ report, onClick, showReporter = false, foot
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-mono font-medium text-slate-400">{report.report_code}</span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">• {report.category?.name || 'Uncategorized'}</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">• {report.category?.name || t('card.uncategorized')}</span>
               </div>
               <h4 className="font-semibold text-slate-800 text-sm mt-0.5 truncate">{report.title}</h4>
               <p className="text-xs text-slate-400 mt-1 flex items-center gap-1 flex-wrap">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span className="min-w-0 break-words">{report.location}</span>
                 <span>• {formatWhen(report.created_at)}</span>
-                {showReporter && report.reporter && <span>• by {report.reporter.full_name}</span>}
+                {showReporter && report.reporter && <span>• {t('card.by')} {report.reporter.full_name}</span>}
               </p>
               {showEstimate && report.estimated_cost && (
                 <p className="text-xs font-medium text-slate-500 mt-1 flex items-center gap-1 min-w-0">
                   <Banknote className="w-3.5 h-3.5 shrink-0 text-blue-600" />
-                  <span className="break-words">Estimate {report.estimated_cost}</span>
+                  <span className="break-words">{t('card.estimate')} {report.estimated_cost}</span>
                 </p>
               )}
             </div>

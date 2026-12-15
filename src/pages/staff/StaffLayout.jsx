@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardList, HardHat, LayoutDashboard } from 'lucide-react';
+import { ClipboardList, HardHat, LayoutDashboard, Settings } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import SearchBar from '../../components/layout/SearchBar';
 import ReportDetailModal from '../../components/reports/ReportDetailModal';
@@ -60,6 +60,7 @@ export default function StaffLayout() {
   const navItems = [
     { to: '/staff/overview', label: 'Overview', icon: LayoutDashboard },
     { to: '/staff/orders', label: 'My work orders', icon: ClipboardList, badge: active },
+    { to: '/staff/settings', label: 'Settings', icon: Settings },
   ];
 
   const sidebarExtra = (
@@ -98,6 +99,7 @@ export default function StaffLayout() {
           onUpdated={() => ordersQ.reload(true)}
           extra={
             <NearbyTasksCard
+              current={selected}
               items={nearbyWorkOrders(selected, orders)}
               onOpen={(o) => setSelectedId(o.id)}
               onStart={startWork}

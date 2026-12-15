@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogIn, LogOut, Menu, X } from 'lucide-react';
 import FixItLogo, { FixItMark } from '../brand/FixItLogo';
+import { useI18n } from '../../i18n/LanguageContext';
 import { ROLES, ROLE_HOME } from '../../utils/constants';
 
 /**
@@ -11,6 +12,7 @@ import { ROLES, ROLE_HOME } from '../../utils/constants';
  */
 export default function DashboardLayout({ navItems, user, onLogout, search, actions, sidebarExtra, children }) {
   const [open, setOpen] = useState(false);
+  const { t } = useI18n();
   const navigate = useNavigate();
   const handleLogout = () => {
     // I-commit muna ang pag-clear ng session bago lumipat. Kung hindi, nasa
@@ -44,7 +46,7 @@ export default function DashboardLayout({ navItems, user, onLogout, search, acti
           </div>
 
           <nav className="space-y-1">
-            <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Workspace</p>
+            <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{t('shell.workspace')}</p>
             {navItems.map(({ to, label, icon: Icon, badge }) => (
               <NavLink
                 key={to}
@@ -75,9 +77,9 @@ export default function DashboardLayout({ navItems, user, onLogout, search, acti
               onClick={() => setOpen(false)}
               className="w-full flex items-center justify-center gap-2 bg-white text-slate-700 text-sm font-semibold min-h-11 py-2.5 px-3 border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 hover:text-blue-600 transition-colors"
             >
-              <LogIn className="w-4 h-4" /> Staff / Admin Login
+              <LogIn className="w-4 h-4" /> {t('shell.login')}
             </Link>
-            <p className="text-[11px] text-slate-400 text-center mt-2">No sign-in needed to report an issue.</p>
+            <p className="text-[11px] text-slate-400 text-center mt-2">{t('shell.noSignIn')}</p>
           </div>
         ) : (
           <div className="pt-4 mt-6 border-t border-slate-100 flex items-center justify-between">
@@ -90,7 +92,7 @@ export default function DashboardLayout({ navItems, user, onLogout, search, acti
                 <p className="text-xs text-slate-400 truncate">{user?.role}</p>
               </div>
             </div>
-            <button onClick={handleLogout} title="Sign out" aria-label="Sign out" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-600 p-2 rounded-lg transition-colors">
+            <button onClick={handleLogout} title={t('shell.signOut')} aria-label={t('shell.signOut')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-600 p-2 rounded-lg transition-colors">
               <LogOut className="w-5 h-5" />
             </button>
           </div>

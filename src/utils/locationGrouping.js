@@ -2,6 +2,11 @@
 // Reports are typed by hand ("Public Market entrance", "near the Public Market washroom"),
 // so we compare the meaningful words and ignore filler words like "near" or "barangay".
 
+import { parseCoordinates } from './maps';
+
+/** Two reports count as neighbours within this distance (metres). */
+export const NEARBY_RADIUS_METERS = 300;
+
 /** Words that say nothing about which place it is. */
 export const LOCATION_STOP_WORDS = [
   'near', 'nearby', 'beside', 'besides', 'at', 'in', 'on', 'of', 'the', 'a', 'an', 'and', 'or', 'to',
@@ -85,27 +90,72 @@ export function groupByLocation(items, getLocation = (item) => item.location, { 
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-/** Other reports in the same area, excluding `target` itself. Open = anything not yet resolved. */
-export function nearbyReports(target, reports) {
+/** Great-circle distance in metres between two { lat, lng } points. */
+export function haversineMeters(a, b) {
+  if (!a || !b) return Number.POSITIVE_INFINITY;
+  const R = 6_371_000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * The pin of a report: lat/lng columns when the database has them, otherwise the
+ * "(lat, lng)" text the reporter's map writes into the location field.
+ */
+export function reportCoordinates(report) {
+  if (!report) return null;
+  if (Number.isFinite(report.lat) && Number.isFinite(report.lng)) return { lat: report.lat, lng: report.lng };
+  return parseCoordinates(report.location);
+}
+
+/**
+ * The one proximity rule used by every screen: two reports are neighbours when they
+ * are within 300 m of each other OR their location text names the same street /
+ * barangay. Reports without a pin fall back to the text comparison.
+ */
+export function isNearbyLocation(a, b, { radius = NEARBY_RADIUS_METERS } = {}) {
+  const ca = reportCoordinates(a);
+  const cb = reportCoordinates(b);
+  if (ca && cb && haversineMeters(ca, cb) <= radius) return true;
+  return locationsMatch(a?.location, b?.location);
+}
+
+/**
+ * Other open reports near `target` (never the target itself).
+ * `onlyUnassigned` keeps just the pending reports that have no work order yet, which
+ * are the ones an admin can still bundle into one trip.
+ */
+export function nearbyOpenReports(target, reports, { onlyUnassigned = false, radius = NEARBY_RADIUS_METERS } = {}) {
   if (!target) return [];
   return (reports || []).filter(
-    (r) => r.id !== target.id && r.status !== 'Resolved' && locationsMatch(target.location, r.location)
+    (r) =>
+      r.id !== target.id &&
+      r.status !== 'Resolved' &&
+      (!onlyUnassigned || (r.status === 'Pending' && !r.work_order)) &&
+      isNearbyLocation(target, r, { radius })
   );
+}
+
+/** Other open reports in the same area, excluding `target` itself. */
+export function nearbyReports(target, reports) {
+  return nearbyOpenReports(target, reports);
 }
 
 /** Pending reports with no work order yet, in the same area — good candidates for one trip. */
 export function unassignedReportsNear(target, reports) {
-  if (!target) return [];
-  return (reports || []).filter(
-    (r) => r.id !== target.id && r.status === 'Pending' && !r.work_order && locationsMatch(target.location, r.location)
-  );
+  return nearbyOpenReports(target, reports, { onlyUnassigned: true });
 }
 
 /** Other unfinished work orders in the same area (staff route planning). */
 export function nearbyWorkOrders(target, orders) {
   if (!target) return [];
-  const targetLocation = target.report?.location ?? target.location;
+  const targetReport = target.report ?? target;
   return (orders || []).filter(
-    (o) => o.id !== target.id && o.status !== 'Resolved' && locationsMatch(targetLocation, o.report?.location ?? o.location)
+    (o) => o.id !== target.id && o.status !== 'Resolved' && isNearbyLocation(targetReport, o.report ?? o)
   );
 }

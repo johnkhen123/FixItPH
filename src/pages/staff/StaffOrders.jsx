@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Layers, MapPin } from 'lucide-react';
 import ReportFilters from '../../components/reports/ReportFilters';
 import WorkOrderListView from '../../components/workorders/WorkOrderListView';
 import { groupByLocation } from '../../utils/locationGrouping';
+import { usePreference } from '../../hooks/usePreference';
+import { sortWorkOrders } from '../../utils/workOrderSort';
 
 export default function StaffOrders() {
   const ctx = useOutletContext();
   const { list, orders, loading } = ctx;
   const [grouped, setGrouped] = useState(false);
-  const clusters = grouped ? groupByLocation(list.filtered, (o) => o.report?.location) : [];
+  // Default order comes from Settings: nearest SLA deadline or highest priority.
+  const [sort] = usePreference('fixitph_staff_sort', 'sla');
+  const sorted = useMemo(() => sortWorkOrders(list.filtered, sort), [list.filtered, sort]);
+  const clusters = grouped ? groupByLocation(sorted, (o) => o.report?.location) : [];
 
   const emptyTitle = orders.length ? 'No work orders match your filters' : 'No work orders yet';
   const emptyDescription = orders.length
@@ -24,6 +29,9 @@ export default function StaffOrders() {
             <h3 className="font-bold text-slate-900 text-lg">My work orders</h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {loading ? 'Loading…' : `Showing ${list.filtered.length} of ${orders.length} • new assignments appear live`}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Sorted by {sort === 'priority' ? 'highest priority' : 'nearest SLA deadline'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -66,7 +74,7 @@ export default function StaffOrders() {
           ))}
         </div>
       ) : (
-        <WorkOrderListView {...ctx} orders={list.filtered} emptyTitle={emptyTitle} emptyDescription={emptyDescription} />
+        <WorkOrderListView {...ctx} orders={sorted} emptyTitle={emptyTitle} emptyDescription={emptyDescription} />
       )}
     </div>
   );

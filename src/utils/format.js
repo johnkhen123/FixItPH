@@ -51,6 +51,14 @@ export function greeting() {
   return 'Good evening';
 }
 
+/** 'morning' | 'afternoon' | 'evening', for translated greetings. */
+export function greetingKey() {
+  const h = new Date().getHours();
+  if (h < 12) return 'morning';
+  if (h < 18) return 'afternoon';
+  return 'evening';
+}
+
 export function startOfMonthISO() {
   const d = new Date();
   return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();

@@ -8,6 +8,8 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Crosshair, ExternalLink, MapPin } from 'lucide-react';
 import { SILAY_CENTER, formatCoords, mapsSearchUrl } from '../../utils/maps';
+import { usePreference } from '../../hooks/usePreference';
+import { useI18n } from '../../i18n/LanguageContext';
 
 const PIN_ICON = L.icon({
   iconUrl: markerIcon,
@@ -24,22 +26,31 @@ const PIN_ICON = L.icon({
 const GOOGLE_HYBRID_TILES = 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
 const GOOGLE_SUBDOMAINS = ['mt0', 'mt1', 'mt2', 'mt3'];
 
-// Used only if Google tiles cannot load, so the map is never blank.
-const FALLBACK_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Street map, and the fallback when Google tiles cannot load.
+const STREET_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const FALLBACK_TILES = STREET_TILES;
 
 /**
- * Satellite map where the reporter marks the exact spot of the issue.
+ * Map where the reporter marks the exact spot of the issue.
  * Tap or click anywhere, drag the pin, or pan and tap "Pin center".
+ * The layer (satellite hybrid or street map) comes from Settings.
  * `value` is { lat, lng } or null.
  */
 export default function LocationPickerMap({ value, onPick, searching = false }) {
+  const { t } = useI18n();
+  const [layer] = usePreference('fixitph_map_layer', 'hybrid');
   const holderRef = useRef(null);
   const mapRef = useRef(null);
   const pinRef = useRef(null);
+  const layersRef = useRef({ hybrid: null, street: null, fallback: null });
+  const layerRef = useRef(layer);
   const onPickRef = useRef(onPick);
   useEffect(() => {
     onPickRef.current = onPick;
   }, [onPick]);
+  useEffect(() => {
+    layerRef.current = layer;
+  }, [layer]);
 
   // Build the map once. It opens centered on Silay City.
   useEffect(() => {
@@ -48,7 +59,7 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
     const map = L.map(holderRef.current, {
       center: [SILAY_CENTER.lat, SILAY_CENTER.lng],
       zoom: 17,
-      // Placed below so the "Satellite view" badge never covers the + button.
+      // Placed below so the layer badge never covers the + button.
       zoomControl: false,
       // Mouse, trackpad and touchscreen all pan and zoom freely.
       dragging: true,
@@ -63,7 +74,17 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
       maxZoom: 20,
       maxNativeZoom: 20,
       attribution: 'Imagery &copy; Google',
-    }).addTo(map);
+    });
+
+    const street = L.tileLayer(STREET_TILES, {
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap contributors',
+    });
+
+    layersRef.current = { hybrid, street, fallback: null };
+
+    if (layerRef.current === 'street') street.addTo(map);
+    else hybrid.addTo(map);
 
     // If Google refuses the tiles, swap in OpenStreetMap instead of a grey box.
     let ready = false;
@@ -75,10 +96,11 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
       failures += 1;
       if (ready || failures < 3) return;
       hybrid.remove();
-      L.tileLayer(FALLBACK_TILES, {
+      const fallback = L.tileLayer(FALLBACK_TILES, {
         maxZoom: 20,
         attribution: '&copy; OpenStreetMap contributors',
       }).addTo(map);
+      layersRef.current.fallback = fallback;
     });
 
     L.control.zoom({ position: 'topright' }).addTo(map);
@@ -94,8 +116,26 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
       map.remove();
       mapRef.current = null;
       pinRef.current = null;
+      layersRef.current = { hybrid: null, street: null, fallback: null };
     };
   }, []);
+
+  // Switch the layer when the reporter changes it in Settings.
+  useEffect(() => {
+    const map = mapRef.current;
+    const { hybrid, street, fallback } = layersRef.current;
+    if (!map || !hybrid || !street) return;
+
+    if (layer === 'street') {
+      if (map.hasLayer(hybrid)) map.removeLayer(hybrid);
+      if (fallback && map.hasLayer(fallback)) map.removeLayer(fallback);
+      if (!map.hasLayer(street)) street.addTo(map);
+    } else {
+      if (map.hasLayer(street)) map.removeLayer(street);
+      const target = fallback || hybrid;
+      if (!map.hasLayer(target)) target.addTo(map);
+    }
+  }, [layer]);
 
   // Follow the chosen spot: GPS, a typed place or a search result can move the pin.
   useEffect(() => {
@@ -153,21 +193,21 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
         <div
           ref={holderRef}
           role="application"
-          aria-label="Satellite map of Silay City. Tap the map, drag the pin, or pan the map and tap Pin center to mark the exact spot of the issue."
+          aria-label={t('map.aria')}
           className="isolate h-56 w-full sm:h-64"
           style={{ touchAction: 'none' }}
         />
         <span className="pointer-events-none absolute left-2 top-2 z-[1000] inline-flex items-center gap-1 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
-          <MapPin className="h-3 w-3 shrink-0" /> Satellite view
+          <MapPin className="h-3 w-3 shrink-0" /> {layer === 'street' ? t('map.badgeStreet') : t('map.badgeSatellite')}
         </span>
 
         <button
           type="button"
           onClick={pinCenter}
-          aria-label="Set the pin at the center of the map"
+          aria-label={t('map.pinCenterAria')}
           className="absolute bottom-2 left-2 z-[1000] inline-flex items-center gap-1.5 rounded-lg bg-slate-900/90 px-2.5 py-1.5 text-[12px] font-semibold text-white shadow-md ring-1 ring-white/30 transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
-          <Crosshair className="h-3.5 w-3.5 shrink-0" /> Pin center
+          <Crosshair className="h-3.5 w-3.5 shrink-0" /> {t('map.pinCenter')}
         </button>
       </div>
 
@@ -175,20 +215,20 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
         <p className="flex items-start gap-1.5 text-[13px] leading-relaxed text-slate-600">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
           <span>
-            <span className="font-medium text-slate-800">Tap the map or drag the pin to mark the exact spot of the issue.</span>
-            {' '}You can also pan the map, then tap <span className="font-semibold">Pin center</span>.
+            <span className="font-medium text-slate-800">{t('map.helpStrong')}</span>
+            {' '}{t('map.helpRest')} <span className="font-semibold">{t('map.pinCenter')}</span>.
           </span>
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <span className="min-w-0 text-[13px] text-slate-500">
-            {searching && <span aria-live="polite">Looking for that place…</span>}
+            {searching && <span aria-live="polite">{t('map.searching')}</span>}
             {!searching && coordsText && (
               <span aria-live="polite">
-                Pin at <span className="font-semibold text-slate-700">{coordsText}</span>
+                {t('map.pinAt')} <span className="font-semibold text-slate-700">{coordsText}</span>
               </span>
             )}
-            {!searching && !coordsText && 'No pin yet — tap the map.'}
+            {!searching && !coordsText && t('map.noPin')}
           </span>
 
           {href && (
@@ -198,7 +238,7 @@ export default function LocationPickerMap({ value, onPick, searching = false }) 
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg text-[13px] font-semibold text-blue-700 hover:text-blue-800 hover:underline"
             >
-              Open in Google Maps
+              {t('map.openMaps')}
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             </a>
           )}

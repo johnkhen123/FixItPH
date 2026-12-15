@@ -1,5 +1,10 @@
-import { MapPin } from 'lucide-react';
+import { Banknote, MapPin, Package, Route } from 'lucide-react';
 import { PriorityBadge, StatusBadge } from '../ui/Badges';
+import { MaterialsChips } from './CostEstimate';
+import { combineEstimates } from '../../utils/estimator';
+import { NEARBY_RADIUS_METERS } from '../../utils/locationGrouping';
+
+const NEARBY_RULE = `within ${NEARBY_RADIUS_METERS} m or on the same street / barangay`;
 
 /**
  * Read-only alert: "N other open reports near this location".
@@ -16,7 +21,7 @@ export function NearbyReportsAlert({ reports = [], location, onOpen }) {
         </span>
       </p>
       <p className="text-xs text-blue-700/80 leading-relaxed pl-6">
-        Assign them to one staff member to fix everything in a single trip.
+        Matched {NEARBY_RULE}. Assign them to one staff member to fix everything in a single trip.
       </p>
       <ul className="space-y-1.5">
         {reports.map((r) => (
@@ -46,29 +51,44 @@ export function NearbyReportsAlert({ reports = [], location, onOpen }) {
 export function NearbyReportsPicker({ reports = [], selectedIds = [], onToggle, onToggleAll }) {
   if (!reports.length) return null;
   const allSelected = reports.every((r) => selectedIds.includes(r.id));
+  const noneSelected = !reports.some((r) => selectedIds.includes(r.id));
+  // Three or more items get their own scroll area so the form stays short.
+  const listClass = reports.length >= 3 ? 'space-y-1.5 max-h-64 overflow-y-auto overscroll-contain pr-1' : 'space-y-1.5';
 
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 space-y-3">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="flex items-start gap-2 text-sm font-semibold text-blue-800">
           <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
           <span>
             {reports.length} other open {reports.length === 1 ? 'report' : 'reports'} found near this location
           </span>
         </p>
-        <button
-          type="button"
-          onClick={() => onToggleAll(!allSelected)}
-          className="shrink-0 text-xs font-semibold text-blue-700 hover:underline"
-        >
-          {allSelected ? 'Clear all' : 'Select all'}
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onToggleAll(true)}
+            disabled={allSelected}
+            className="min-h-9 rounded-lg px-2 text-xs font-semibold text-blue-700 hover:bg-white/70 hover:underline disabled:cursor-default disabled:text-blue-400 disabled:no-underline"
+          >
+            Select all
+          </button>
+          <span className="text-blue-300">|</span>
+          <button
+            type="button"
+            onClick={() => onToggleAll(false)}
+            disabled={noneSelected}
+            className="min-h-9 rounded-lg px-2 text-xs font-semibold text-blue-700 hover:bg-white/70 hover:underline disabled:cursor-default disabled:text-blue-400 disabled:no-underline"
+          >
+            Clear all
+          </button>
+        </div>
       </div>
       <p className="text-xs text-blue-700/80 leading-relaxed">
-        Tick the reports this staff member should also handle. Each one gets its own work order with the same
-        staff member and due date, so the crew can finish them in one trip.
+        Matched {NEARBY_RULE}. Tick the reports this staff member should also handle. Each one gets its own work
+        order with the same staff member and due date, so the crew can finish them in one trip.
       </p>
-      <ul className="space-y-1.5">
+      <ul className={listClass}>
         {reports.map((r) => {
           const checked = selectedIds.includes(r.id);
           return (
@@ -99,5 +119,58 @@ export function NearbyReportsPicker({ reports = [], selectedIds = [], onToggle, 
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Live total for one trip: the summed cost range and the merged material list of the
+ * primary report plus every ticked nearby report.
+ */
+export function CombinedTripSummary({ reports = [], className = '' }) {
+  const combined = combineEstimates(reports);
+  if (!reports.length) return null;
+
+  return (
+    <section className={`rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-3 min-w-0 ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="flex items-start gap-2 text-sm font-semibold text-emerald-900">
+          <Route className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>Combined trip summary</span>
+        </p>
+        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+          {combined.count} {combined.count === 1 ? 'report' : 'reports'}
+        </span>
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+          <Banknote className="w-3.5 h-3.5" /> Estimated cost
+        </p>
+        <p className="text-xl font-bold text-slate-900 break-words">{combined.costLabel || 'Not set'}</p>
+        <p className="text-[11px] text-slate-500">
+          {combined.priced === combined.count
+            ? 'Total of every report in this trip.'
+            : `${combined.priced} of ${combined.count} reports have an estimate.`}
+        </p>
+      </div>
+
+      {combined.materials.length > 0 && (
+        <div className="min-w-0 space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+            <Package className="w-3.5 h-3.5" /> Needed materials ({combined.materials.length})
+          </p>
+          {combined.groups.map((group) => (
+            <div key={group.category} className="min-w-0">
+              <p className="text-[11px] font-semibold text-slate-500 mb-1">{group.category}</p>
+              <MaterialsChips materials={group.materials} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        Each ticked report gets its own work order for the same staff member and due date.
+      </p>
+    </section>
   );
 }

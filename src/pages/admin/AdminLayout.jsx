@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardList, FileText, LayoutDashboard, ScrollText, Tags } from 'lucide-react';
+import { ClipboardList, FileText, LayoutDashboard, ScrollText, Settings, Tags } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import SearchBar from '../../components/layout/SearchBar';
 import AssignModal from '../../components/reports/AssignModal';
@@ -63,6 +63,7 @@ export default function AdminLayout() {
     { to: '/admin/work-orders', label: 'Work orders', icon: ClipboardList },
     { to: '/admin/categories', label: 'Categories', icon: Tags },
     { to: '/admin/audit', label: 'Audit logs', icon: ScrollText },
+    { to: '/admin/settings', label: 'Settings', icon: Settings },
   ];
 
   return (

@@ -1,14 +1,18 @@
 import { Route } from 'lucide-react';
 import Button from '../ui/Button';
 import { PriorityBadge, StatusBadge } from '../ui/Badges';
+import { CombinedTripSummary } from '../reports/NearbyReports';
 
 /**
- * Staff route helper shown on a work order: other unfinished jobs in the same area.
+ * Staff route helper shown on a work order: other unfinished jobs in the same area,
+ * plus the combined cost and materials for the whole trip.
  */
-export default function NearbyTasksCard({ items = [], onOpen, onStart, onResolve }) {
+export default function NearbyTasksCard({ current, items = [], onOpen, onStart, onResolve }) {
   if (!items.length) return null;
+  const tripReports = [current?.report, ...items.map((o) => o.report || o)].filter(Boolean);
 
   return (
+    <>
     <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2">
       <p className="flex items-start gap-2 text-sm font-semibold text-amber-900">
         <Route className="w-4 h-4 mt-0.5 shrink-0" />
@@ -17,7 +21,8 @@ export default function NearbyTasksCard({ items = [], onOpen, onStart, onResolve
         </span>
       </p>
       <p className="text-xs text-amber-800/80 leading-relaxed pl-6">
-        Same area as this job — you can start or finish these during the same visit.
+        Same area as this job — you can start or finish these during the same visit. Bring the combined
+        materials below so one trip covers every issue.
       </p>
       <ul className="space-y-2">
         {items.map((o) => {
@@ -48,5 +53,7 @@ export default function NearbyTasksCard({ items = [], onOpen, onStart, onResolve
         })}
       </ul>
     </div>
+    <CombinedTripSummary reports={tripReports} className="mt-3" />
+    </>
   );
 }

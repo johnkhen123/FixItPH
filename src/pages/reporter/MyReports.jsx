@@ -1,6 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/LanguageContext';
 import Button from '../../components/ui/Button';
 import ReportList from '../../components/reports/ReportList';
 import ReportFilters from '../../components/reports/ReportFilters';
@@ -8,6 +9,7 @@ import SubmissionScopeToggle from '../../components/reports/SubmissionScopeToggl
 
 export default function MyReports() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const {
     reports, loading, error, reload, list, visible,
     mineOnly, setMineOnly, myCount, openForm, openDetail,
@@ -17,9 +19,9 @@ export default function MyReports() {
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <h3 className="font-bold text-slate-900 text-lg">{user.isGuest ? 'Community reports' : 'My reports'}</h3>
+          <h3 className="font-bold text-slate-900 text-lg">{user.isGuest ? t('reports.titleGuest') : t('reports.titleMine')}</h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            {loading ? 'Loading…' : `Showing ${visible.length} of ${reports.length} reports • updates appear live`}
+            {loading ? t('common.loading') : t('reports.showing', { shown: visible.length, total: reports.length })}
           </p>
         </div>
         <ReportFilters filters={list.filters} setFilter={list.setFilter} reset={list.reset} isFiltered={list.isFiltered} />
@@ -34,7 +36,7 @@ export default function MyReports() {
         />
         {mineOnly && (
           <p className="text-xs text-slate-400 leading-relaxed">
-            Reports you submitted from this browser, saved on this device. Search, status and priority filters still apply.
+            {t('reports.scopeNote')}
           </p>
         )}
       </div>
@@ -48,15 +50,15 @@ export default function MyReports() {
         skeletonRows={4}
         emptyTitle={
           mineOnly
-            ? 'No reports from this browser yet'
-            : reports.length ? 'No reports match your filters' : "You haven't reported anything yet"
+            ? t('reports.emptyMineTitle')
+            : reports.length ? t('reports.emptyFilterTitle') : t('reports.emptyNoneTitle')
         }
         emptyDescription={
           mineOnly
-            ? 'Submit a report and it will be listed here for quick tracking.'
-            : reports.length ? 'Try a different search or status.' : 'Your submitted reports will show up here.'
+            ? t('reports.emptyMineText')
+            : reports.length ? t('reports.emptyFilterText') : t('reports.emptyNoneText')
         }
-        emptyAction={!mineOnly && !reports.length && <Button onClick={openForm}><Plus className="w-4 h-4" /> Report an issue</Button>}
+        emptyAction={!mineOnly && !reports.length && <Button onClick={openForm}><Plus className="w-4 h-4" /> {t('reports.emptyAction')}</Button>}
       />
     </div>
   );
