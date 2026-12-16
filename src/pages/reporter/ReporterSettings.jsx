@@ -26,11 +26,11 @@ function OptionCard({ active, icon: Icon, title, hint, onClick, pressedLabel }) 
         <Icon className="h-4.5 w-4.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-slate-800">{title}</span>
-          {active && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
+        <span className="flex items-start gap-2">
+          <span className="min-w-0 break-words text-sm font-semibold text-slate-800">{title}</span>
+          {active && <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />}
         </span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{hint}</span>
+        <span className="mt-0.5 block break-words text-xs leading-relaxed text-slate-500">{hint}</span>
       </span>
     </button>
   );
@@ -47,14 +47,14 @@ export default function ReporterSettings() {
       <div>
         <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">{t('overview.eyebrow')}</p>
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{t('settings.title')}</h2>
-        <p className="text-sm text-slate-500 mt-1">{t('settings.subtitle')}</p>
+        <p className="break-words text-sm text-slate-500 mt-1">{t('settings.subtitle')}</p>
       </div>
 
       <section className={card}>
-        <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-          <Languages className="w-5 h-5 text-blue-600" /> {t('settings.language')}
+        <h3 className="font-bold text-slate-900 text-lg flex items-start gap-2">
+          <Languages className="mt-0.5 w-5 h-5 shrink-0 text-blue-600" /> <span className="min-w-0 break-words">{t('settings.language')}</span>
         </h3>
-        <p className="text-xs text-slate-500 mt-1">{t('settings.languageHint')}</p>
+        <p className="break-words text-xs text-slate-500 mt-1">{t('settings.languageHint')}</p>
         <div role="radiogroup" aria-label={t('settings.language')} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {LANGUAGES.map((option) => (
             <OptionCard
@@ -62,7 +62,7 @@ export default function ReporterSettings() {
               active={lang === option.code}
               icon={Languages}
               title={option.native}
-              hint={option.hint}
+              hint={t(option.hintKey)}
               pressedLabel={option.native}
               onClick={() => setLang(option.code)}
             />
@@ -71,10 +71,10 @@ export default function ReporterSettings() {
       </section>
 
       <section className={card}>
-        <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-          <MapIcon className="w-5 h-5 text-blue-600" /> {t('settings.mapLayer')}
+        <h3 className="font-bold text-slate-900 text-lg flex items-start gap-2">
+          <MapIcon className="mt-0.5 w-5 h-5 shrink-0 text-blue-600" /> <span className="min-w-0 break-words">{t('settings.mapLayer')}</span>
         </h3>
-        <p className="text-xs text-slate-500 mt-1">{t('settings.mapLayerHint')}</p>
+        <p className="break-words text-xs text-slate-500 mt-1">{t('settings.mapLayerHint')}</p>
         <div role="radiogroup" aria-label={t('settings.mapLayer')} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {MAP_LAYERS.map((option) => (
             <OptionCard

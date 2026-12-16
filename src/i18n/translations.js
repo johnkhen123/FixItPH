@@ -2,8 +2,8 @@
 // Keys are flat and shared by both languages. `{name}` placeholders are filled by t().
 
 export const LANGUAGES = [
-  { code: 'en', label: 'English', native: 'English', hint: 'Default language' },
-  { code: 'tl', label: 'Tagalog', native: 'Tagalog', hint: 'Filipino translation' },
+  { code: 'en', label: 'English', native: 'English', hint: 'Default language', hintKey: 'settings.langEnHint' },
+  { code: 'tl', label: 'Tagalog', native: 'Tagalog', hint: 'Filipino translation', hintKey: 'settings.langTlHint' },
 ];
 
 export const DEFAULT_LANGUAGE = 'en';
@@ -220,6 +220,8 @@ const en = {
   'settings.subtitle': 'Choose how the community portal looks and works for you.',
   'settings.language': 'Language',
   'settings.languageHint': 'Changes the labels, navigation, forms and help pages of the community portal.',
+  'settings.langEnHint': 'Default language',
+  'settings.langTlHint': 'Filipino translation',
   'settings.mapLayer': 'Default map layer',
   'settings.mapLayerHint': 'The map used when you mark the location of a report.',
   'settings.satellite': 'Satellite Hybrid',
@@ -234,7 +236,7 @@ const tl = {
   'nav.reportsGuest': 'Mga ulat ng komunidad',
   'nav.reportsMine': 'Aking mga ulat',
   'nav.help': 'Tulong at mga patnubay',
-  'nav.settings': 'Mga setting',
+  'nav.settings': 'Setting',
 
   'sidebar.urgentTitle': 'Kailangan ng agarang tulong?',
   'sidebar.urgentText': 'Ang mga mapanganib na problema ay dapat iulat din sa lokal na emergency response at sa community safety desk.',
@@ -437,16 +439,18 @@ const tl = {
   'map.noPin': 'Wala pang pin — pindutin ang mapa.',
   'map.openMaps': 'Buksan sa Google Maps',
 
-  'settings.title': 'Mga setting',
-  'settings.subtitle': 'Piliin kung paano lalabas at gagana ang portal ng komunidad para sa iyo.',
+  'settings.title': 'Setting',
+  'settings.subtitle': 'Piliin kung paano lalabas ang portal ng komunidad para sa iyo.',
   'settings.language': 'Wika',
-  'settings.languageHint': 'Binabago ang mga label, navigation, form at help page ng portal ng komunidad.',
-  'settings.mapLayer': 'Default na layer ng mapa',
-  'settings.mapLayerHint': 'Ang mapang gagamitin kapag minarkahan mo ang lokasyon ng ulat.',
+  'settings.languageHint': 'Piliin ang wikang gagamitin sa mga label, menu, form at help page.',
+  'settings.langEnHint': 'Karaniwang wika',
+  'settings.langTlHint': 'Salin sa Filipino',
+  'settings.mapLayer': 'Karaniwang layer ng mapa',
+  'settings.mapLayerHint': 'Ang layer ng mapa na lalabas kapag minarkahan mo ang lokasyon ng ulat.',
   'settings.satellite': 'Satellite Hybrid',
-  'settings.satelliteHint': 'Satellite na larawan na may pangalan ng kalye at lugar.',
+  'settings.satelliteHint': 'Larawan mula sa satellite na may pangalan ng kalye at lugar.',
   'settings.street': 'Street Map',
-  'settings.streetHint': 'Simpleng iginuhit na mapa na may pangalan ng kalye.',
+  'settings.streetHint': 'Simpleng mapa na may maliwanag na pangalan ng kalye.',
   'settings.deviceNote': 'Naka-save ang mga setting na ito sa device na ito lang.',
 };
 
